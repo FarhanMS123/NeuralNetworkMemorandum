@@ -1,3 +1,5 @@
 {
-    "jupyter.themeMatplotlibPlots": false
+    "jupyter.themeMatplotlibPlots": false,
+    "notebook.diff.ignoreOutputs": true,
+    "notebook.diff.ignoreMetadata": true
 }

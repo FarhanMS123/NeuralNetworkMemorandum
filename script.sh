@@ -1,5 +1,31 @@
 #!/usr/bin/env bash
 
+project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+container_engine=${CONTAINER_ENGINE:-podman}
+image_name=${JUPYTERLITE_IMAGE:-localhost/jupyterlite:dev}
+
+build() {
+    "$container_engine" build --tag "$image_name" "$@" "$project_dir"
+}
+
+serve() {
+    local port=${1:-8080}
+    "$container_engine" run --rm --publish "127.0.0.1:$port:80" "$image_name"
+}
+
+check() {
+    "$container_engine" run --rm --entrypoint sh "$image_name" -ec '
+        site=/usr/share/nginx/html
+        for file in notebooks/index.html api/contents/all.json; do
+            if [ ! -s "$site/$file" ]; then
+                printf "Missing site file: %s\n" "$file" >&2
+                exit 1
+            fi
+        done
+        printf "Notebook app and content index are present.\n"
+    '
+}
+
 # Add task functions here, before the dispatch code.
 sample-1() {
     local arg

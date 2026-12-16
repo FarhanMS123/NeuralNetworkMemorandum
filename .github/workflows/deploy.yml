@@ -1,64 +1,47 @@
-name: Build and Deploy
+name: Build and Deploy JupyterLite
 
-# on: ['workflow_dispatch']
 on:
+  workflow_dispatch:
+    inputs:
+      xeus:
+        description: Include Xeus Python and R
+        type: boolean
+        default: false
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - '*'
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Check out the notebooks
         uses: actions/checkout@v4
-      
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
-        
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
 
-      - name: Install mamba
-        uses: mamba-org/setup-micromamba@v1
-        with:
-          micromamba-version: '1.5.8-0'
-          environment-file: build-environment.yml
-          cache-environment: true
-
-      - name: Install the dependencies
-        run: |
-          conda activate build-env
-          python -m pip install -r requirements.txt
-      
-      - name: Build the JupyterLite site
-        shell: bash -l {0}
-
-      - name: Build and push
+      - name: Build the static site
         uses: docker/build-push-action@v6
         with:
-          push: false
-          tags: jupyterlite-c-b
-          load: true
+          context: .
+          target: site
+          build-args: LITE_XEUS=${{ inputs.xeus && '1' || '0' }}
+          outputs: type=local,dest=dist
 
-      - name: Copy from inside Dockerfile
+      - name: Check the Notebook app and content index
         run: |
-          docker container create --name jupyterlite-c-b-c jupyterlite-c-b
-          docker cp jupyterlite-c-b-c:/usr/share/nginx/html ./dist
-          docker container rm jupyterlite-c-b-c
+          test -s dist/notebooks/index.html
+          test -s dist/api/contents/all.json
+          test -f dist/.nojekyll
 
-          cp README.md content
-          jupyter lite build --contents content --output-dir dist
-
-      - name: Upload artifact
+      - name: Upload the Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./dist
+          path: dist
 
   deploy:
     needs: build
@@ -66,11 +49,9 @@ jobs:
     permissions:
       pages: write
       id-token: write
-
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-
     runs-on: ubuntu-latest
     steps:
       - name: Deploy to GitHub Pages

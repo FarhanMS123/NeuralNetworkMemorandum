@@ -1,0 +1,8 @@
+# Xeus R environment for the browser
+name: xeus-r-kernel
+channels:
+  - https://prefix.dev/emscripten-forge-4x
+  - https://prefix.dev/conda-forge
+dependencies:
+  - xeus-r
+  - r-coursekata

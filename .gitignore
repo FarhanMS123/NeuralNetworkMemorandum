@@ -5,7 +5,17 @@
 # gitignore template for Jupyter Notebooks
 # website: http://jupyter.org/
 
+*.bundle.*
+lib/
+node_modules/
+.yarn-packages/
+*.egg-info/
 .ipynb_checkpoints
+*.tsbuildinfo
+
+# Created by https://www.gitignore.io/api/python
+# Edit at https://www.gitignore.io/?templates=python
+
 */.ipynb_checkpoints/*
 
 # IPython
@@ -39,6 +49,7 @@ parts/
 sdist/
 var/
 wheels/
+pip-wheel-metadata/
 share/python-wheels/
 *.egg-info/
 .installed.cfg
@@ -103,6 +114,8 @@ target/
 #   intended to run in multiple environments; otherwise, check them in:
 # .python-version
 
+# celery beat schedule file
+
 # pipenv
 #   According to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.
 #   However, in case of collaboration, if having platform-specific dependencies or dependencies
@@ -151,6 +164,11 @@ venv.bak/
 # Rope project settings
 .ropeproject
 
+# Mr Developer
+.mr.developer.cfg
+.project
+.pydevproject
+
 # mkdocs documentation
 /site
 
@@ -162,6 +180,10 @@ dmypy.json
 # Pyre type checker
 .pyre/
 
+# OS X stuff
+*.DS_Store
+
+# End of https://www.gitignore.io/api/python
 # pytype static type analyzer
 .pytype/
 
@@ -216,6 +238,9 @@ node_modules/
 # jupyterlite + Venv
 *.doit.db
 _output
+
+# autogenerate
+
 oryx-build-commands.txt
 venv/
 

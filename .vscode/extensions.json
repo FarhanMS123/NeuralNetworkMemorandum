@@ -7,7 +7,10 @@
         "hediet.vscode-drawio",
         "ms-python.python",
         "donjayamanne.python-extension-pack",
+        "ms-toolsai.jupyter",
         "redhat.vscode-yaml",
+        "aaron-bond.better-comments",
+        "hediet.vscode-drawio",
         "pomdtr.excalidraw-editor"
     ]
 }

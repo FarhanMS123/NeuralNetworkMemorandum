@@ -13,6 +13,7 @@ dependencies:
   - jupyterlab~=4.3.4
   - python-libarchive-c >= 5.2
   - mamba == 1
+  - micromamba == 1
   - rust
   - watchfiles
 
@@ -46,7 +47,14 @@ dependencies:
   - jupyterlite-xeus>=3.0.0,<4
   # - jupyterlite-xeus-r
   - ipykernel
+
   - r-coursekata        # https://coursekata.org/
+
+  # - nodejs
+  # - nodegyp
+  # - libunwind
+
+  - go
 
 
   # Jupyter Extensions ##########################

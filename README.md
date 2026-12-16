@@ -1,3 +1,24 @@
+# NeuralNetworkMemorandum
+
+```shell
+python -m venv .venv
+.venv\Scripts\activate.bat
+# .\.venv\Scripts\Activate.ps1
+```
+
+
+
+```shell
+python -m pip install nbstripout
+python -m nbstripout --install --attributes .gitattributes
+git add -- .gitattributes
+
+pip install pre-commit
+pre-commit install
+```
+
+# Jupyterlite
+
 1. [jupyterlite/demo: JupyterLite demo deployed to GitHub Pages 🚀](https://github.com/jupyterlite/demo/tree/main)
 2. [jupyterlite/xeus-lite-demo: JupyterLite template repository with xeus kernels and pre-installed packages](https://github.com/jupyterlite/xeus-lite-demo)
    - [Packages — Quetz - the fast conda package server!](https://beta.mamba.pm/channels/conda-forge?tab=packages)

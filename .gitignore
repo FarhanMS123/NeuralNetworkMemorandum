@@ -151,7 +151,6 @@ celerybeat.pid
 # Environments
 .env
 .venv
-.conda/
 env/
 venv/
 ENV/

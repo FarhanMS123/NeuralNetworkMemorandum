@@ -1,5 +1,5 @@
 {
   "@jupyterlab/filebrowser-extension:browser": {
-    "showHiddenFiles": false
+    "showHiddenFiles": true
   }
 }

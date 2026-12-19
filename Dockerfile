@@ -1,39 +1,39 @@
-ARG MINIFORGE_IMAGE=docker.io/condaforge/miniforge3@sha256:006e761a6dcdb6e19e885c54616cad054c960a1191ce92fdf6fbbb9b34e9a279
-ARG NGINX_IMAGE=docker.io/library/nginx@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
+# docker build --no-cache -t inb . --debug --progress plain
+# docker run -it --rm -v "$(pwd)":/home/app --workdir /home/app condaforge/miniforge3
+# docker run -p 8080:80 inb
+# docker system prune -a -f
 
-FROM ${MINIFORGE_IMAGE} AS build
+FROM condaforge/miniforge3:latest AS build
+
+RUN mkdir -p /home/tmp
+
 WORKDIR /home/app
-ENV LITE_BUILD_ENV=/opt/lite-build \
-    LITE_VENV=/opt/lite-venv
+COPY . .
 
-COPY build-environment.yml requirements.txt setup.sh ./
-RUN bash ./setup.sh
+ENV DEBIAN_FRONTEND=noninteractive
 
-ARG LITE_XEUS=0
-COPY requirements-xeus.txt environment.yml environment-r.yml ./
-RUN if [ "$LITE_XEUS" = 1 ]; then \
-      conda install --yes --prefix "$LITE_BUILD_ENV" 'micromamba>=2.0.5,<3' && \
-      conda run --no-capture-output --prefix "$LITE_BUILD_ENV" \
-        "$LITE_VENV/bin/python" -m pip install --no-cache-dir -r requirements-xeus.txt; \
-    fi
+# RUN apt update -y
+# RUN apt-get install -y libcairo2-dev pkg-config python3-dev
 
-COPY jupyter_lite_config.json overrides.json ./
-COPY repl/ repl/
-COPY content/ content/
+RUN conda install -n base -c conda-forge conda mamba micromamba conda-libmamba-solver --yes
+RUN conda clean --all --yes
+# RUN conda config --set solver mamba
 
-RUN set -eu; \
-    set --; \
-    if [ "$LITE_XEUS" = 1 ]; then \
-      set -- --XeusAddon.environment_file=environment.yml \
-             --XeusAddon.environment_file=environment-r.yml; \
-    fi; \
-    conda run --no-capture-output --prefix "$LITE_BUILD_ENV" \
-      "$LITE_VENV/bin/jupyter-lite" build --contents content --output-dir /site "$@"
-COPY .nojekyll /site/.nojekyll
+RUN mamba env update -n base --file build-environment.yml --yes
+RUN mamba env update -n base --file environment.yml                 # no --yes, because of mamba==1
+RUN mamba run -n base python -m pip install -r requirements.txt --root-user-action ignore
+RUN mamba run -n base pip install -r requirements.txt --root-user-action ignore
+RUN mamba run -n base pip3 install -r requirements.txt --root-user-action ignore
 
-FROM scratch AS site
-COPY --from=build /site/ /
+# RUN TMPDIR=$(mktemp -d)
+# RUN rsync -av --exclude 'content' ./ content/
+# RUN cp -a $(ls -A | grep -v '^content$') content/
+# shopt -s extglob && cp -r !("content") content/
 
-FROM ${NGINX_IMAGE} AS serve
-COPY --from=site / /usr/share/nginx/html/
+RUN mamba run -n base jupyter lite build --contents ./ --output-dir /home/dist
+
+FROM nginx AS serve
+
+COPY --from=build /home/dist /usr/share/nginx/html
+
 EXPOSE 80

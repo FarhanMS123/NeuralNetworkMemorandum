@@ -1,2 +1,0 @@
-# Site build add-on for the optional WebAssembly environments
-jupyterlite-xeus==7.1.2

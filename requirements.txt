@@ -1,15 +1,26 @@
 # ? src: https://github.com/jupyter-widgets-contrib
 
 # Jupyter Additional Kernels & Extensions
-jupyterlite-p5-kernel>=0.1.0          # P5 kernel (optional)
+jupyterlite-p5-kernel==0.3.0          # p5 kernel
+jupyterlite-javascript-kernel==0.3.0  # JavaScript kernel
+jupyterlite-core==0.8.7
+jupyterlite-pyodide-kernel==0.8.7     # Python (Pyodide)
+jupyterlite-xeus==7.1.2              # Browser-side Conda and pip installs
+# Previous compatible family: jupyterlite-core >=0.5.0,<0.6 and jupyterlite-xeus>=3.0.0,<4
+jupyter_server==2.21.2
+jupyterlab~=4.3.4
+notebook~=7.3.2
+ipykernel
+jupyterlab_server==2.29.0           # Builds browser translations
+libarchive-c==5.3
 
 # Backend
-ipyevents>=2.0.1  # Python: ipyevents library for Jupyter notebooks (optional)
+ipyevents==2.0.4  # Python: ipyevents library for Jupyter notebooks (optional)
 six
 
 # Widgets
-ipycanvas>=0.9.1  # Python: ipycanvas library for Jupyter notebooks (optional)
-ipydrawio
+ipycanvas==0.14.3  # Python: ipycanvas library for Jupyter notebooks (optional)
+# ipydrawio  # PyPI 1.3.0 requires JupyterLab 3.x.
 
 # Numerical & Data Manipulation
 numpy
@@ -28,10 +39,10 @@ pandas-datareader
 scikit-learn
 
 # Plotting & Visualization
-ipympl>=0.8.2  # Python: interative Matplotlib library for Jupyter notebooks (optional)
+ipympl==0.10.0  # Python: interative Matplotlib library for Jupyter notebooks (optional)
 matplotlib
 seaborn
-ipyleaflet  # Python: ipyleaflet library for Jupyter notebooks (optional)
+ipyleaflet==0.20.0  # Python: ipyleaflet library for Jupyter notebooks (optional)
 # plotly>=5,<6  # Python: plotting libraries (optional)
 # cufflinks
 # chart-studio
@@ -47,11 +58,27 @@ Pillow
 webcolors
 
 # UI Builder
-ipywidgets>=8.1.3,<9 # Python: ipywidget library for Jupyter notebooks (optional)
-gradio
+ipywidgets==8.1.9 # Python: ipywidget library for Jupyter notebooks (optional)
+gradio==6.34.0
 # streamlit
 # streamlit-extras
 # panel
 # pyviz_comms
 # voila
 # PyQt6
+
+# Frontend assets exported by the JupyterLite builder
+bqplot==0.13.1
+jupyterlab-language-pack-fr-FR==4.5.post3
+jupyterlab-language-pack-zh-CN==4.5.post3
+jupyterlab-fasta>=3.3.0,<4
+jupyterlab-geojson>=3.4.0,<4
+jupyterlab-katex==3.4.0
+jupyterlab-mathjax2==4.0.0
+jupyterlab-vega3==3.3.0
+jupytext==1.19.8
+# JupyterLab extensions: https://jupyterlab.readthedocs.io/en/latest/user/extensions.html#browsing-extensions-on-pypi
+# JupyterLab 4 support tracker: https://github.com/jupyterlab-contrib/jupyterlab-tour/issues/82
+jupyterlab-tour==4.1.0
+jupyterlab-night==0.5.2
+jupyterlab_miami_nights==0.4.3

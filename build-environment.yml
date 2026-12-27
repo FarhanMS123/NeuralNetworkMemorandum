@@ -5,15 +5,16 @@ channels:
   # - main
 dependencies:
   # Core modules (mandatory)
-  - python
+  - python=3.12.16
   - pip
-  - jupyter_server
-  - jupyterlite-core >=0.5.0,<0.6
+  # Jupyter Server, JupyterLite and JupyterLab are in requirements.txt.
+  # - jupyter_server
+  # - jupyterlite-core >=0.5.0,<0.6
   
-  - jupyterlab~=4.3.4
+  # - jupyterlab~=4.3.4
   - python-libarchive-c >= 5.2
-  - mamba == 1
-  - micromamba == 1
+  - mamba >=2,<3
+  - micromamba >=2.0.5,<3
   - rust
   - watchfiles
 
@@ -43,12 +44,14 @@ dependencies:
   # - xorg-kbproto  # https://github.com/conda-forge/xorg-kbproto-feedstock
 
   # Jupyter Kernel
-  - jupyterlite-pyodide-kernel>=0.5.0     # Python kernel (optional)
-  - jupyterlite-xeus>=3.0.0,<4
+  # Kernel add-ons and ipykernel are in requirements.txt.
+  # - jupyterlite-pyodide-kernel>=0.5.0     # Python kernel (optional)
+  # - jupyterlite-xeus>=3.0.0,<4
   # - jupyterlite-xeus-r
-  - ipykernel
+  # xeus-r and r-coursekata are in environment-r.yml.
+  # - ipykernel
 
-  - r-coursekata        # https://coursekata.org/
+  # - r-coursekata        # https://coursekata.org/
 
   # - nodejs
   # - nodegyp
@@ -58,5 +61,6 @@ dependencies:
 
 
   # Jupyter Extensions ##########################
-  - notebook~=7.3.2
-  - jupyterlab_miami_nights       # JupyterLab: Miami nights theme (optional)
+  # Notebook and the Miami Nights frontend theme are in requirements.txt.
+  # - notebook~=7.3.2
+  # - jupyterlab_miami_nights       # JupyterLab: Miami nights theme (optional)

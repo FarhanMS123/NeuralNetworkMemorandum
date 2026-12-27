@@ -1,0 +1,16 @@
+*
+!Dockerfile
+!build-environment.yml
+!requirements.txt
+!environment.yml
+!environment-r.yml
+!jupyter_lite_config.json
+!overrides.json
+!.nojekyll
+!repl/
+!repl/**
+!content/
+!content/**
+**/.ipynb_checkpoints
+**/.ipynb_checkpoints/**
+**/__pycache__

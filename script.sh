@@ -30,6 +30,35 @@ check() {
     '
 }
 
+# Use the tested runner by default. ACT_RUNNER_IMAGE can select another runner.
+build-act() (
+    local runner_image=${ACT_RUNNER_IMAGE:-localhost/jupyterlite-act-runner:workflow-test}
+    local daemon_socket=${ACT_CONTAINER_DAEMON_SOCKET:-}
+    local socket_args=()
+
+    # Windows Act connects through a named pipe, and its job needs the VM socket.
+    if [[ -z $daemon_socket && $OSTYPE == msys* ]] &&
+        docker version --format '{{range .Server.Components}}{{println .Name}}{{end}}' 2>/dev/null |
+            grep -Fq 'Podman Engine'; then
+        daemon_socket=unix:///run/podman/podman.sock
+    fi
+    if [[ -n $daemon_socket ]]; then
+        socket_args+=("--container-daemon-socket=$daemon_socket")
+    fi
+
+    cd -- "$project_dir" || exit
+    MSYS2_ARG_CONV_EXCL="${MSYS2_ARG_CONV_EXCL:+$MSYS2_ARG_CONV_EXCL;}--container-daemon-socket=" \
+        act pull_request --workflows .github/workflows/deploy.yml --job build \
+            --platform "ubuntu-latest=$runner_image" --pull=false --rm \
+            "${socket_args[@]}" "$@"
+)
+
+serve-act-image() {
+    local port=${1:-8080}
+    docker run --rm --publish "127.0.0.1:$port:80" \
+        "${JUPYTERLITE_IMAGE:-localhost/jupyterlite:workflow}"
+}
+
 # Add task functions here, before the dispatch code.
 sample-1() {
     local arg

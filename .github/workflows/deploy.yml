@@ -15,44 +15,119 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el -o pipefail {0}
+    env:
+      JUPYTERLITE_IMAGE: localhost/jupyterlite:workflow
+      NGINX_IMAGE: docker.io/library/nginx@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
         
       # - name: Setup Python
-      #   uses: actions/setup-python@v5
-      #   with:
-      #     python-version: '3.12'
 
-      # - name: Install mamba
+      - name: Install mamba
       #   uses: mamba-org/setup-micromamba@v1
-      #   with:
+        uses: conda-incubator/setup-miniconda@v3
+        with:
       #     micromamba-version: '1.5.8-0'
-      #     environment-file: build-environment.yml
+          miniforge-version: latest
+          environment-file: build-environment.yml
+          activate-environment: build-env
       #     cache-environment: true
 
-      # - name: Install the dependencies
-      #   run: |
+      - name: Setup Python
+        # uses: actions/setup-python@v5
+        # with:
+        #   python-version: '3.12'
+        run: python -m venv "$RUNNER_TEMP/lite-venv"
+
+      - name: Install the dependencies
+        run: |
+          "$RUNNER_TEMP/lite-venv/bin/python" -m pip install --timeout 60 --no-cache-dir -r requirements.txt
+          "$RUNNER_TEMP/lite-venv/bin/python" -m pip check
       #     conda activate build-env
       #     python -m pip install -r requirements.txt
       
-      # - name: Build the JupyterLite site
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: npm
+          cache-dependency-path: go-kernel/extension/package-lock.json
+
+      - name: Build the Go WebAssembly runtime
+        working-directory: go-kernel
+        run: |
+          output="$RUNNER_TEMP/go-runtime"
+          mkdir -p "$output"
+          go mod download
+          GOOS=js GOARCH=wasm CGO_ENABLED=0 go build \
+            -mod=readonly -trimpath -ldflags="-s -w" -o "$output/kernel.wasm" .
+          goroot="$(go env GOROOT)"
+          yaegi="$(go list -m -f '{{.Dir}}' github.com/traefik/yaegi)"
+          cp "$goroot/lib/wasm/wasm_exec.js" worker.js "$output/"
+          cp "$goroot/LICENSE" "$output/GO-LICENSE.txt"
+          cp "$yaegi/LICENSE" "$output/YAEGI-LICENSE.txt"
+
+      - name: Build the Go frontend extension
+        working-directory: go-kernel/extension
+        run: |
+          venv="$RUNNER_TEMP/lite-venv"
+          core_path="$("$venv/bin/python" -c 'from pathlib import Path; import jupyterlab; print(Path(jupyterlab.__file__).parent / "staging")')"
+          npm ci --ignore-scripts --no-audit --no-fund
+          node_modules/.bin/build-labextension --core-path "$core_path" .
+          destination="$venv/share/jupyter/labextensions/jupyterlite-go-kernel"
+          mkdir -p "$destination"
+          cp -a labextension/. "$destination/"
+      
+      - name: Build the JupyterLite site
       #   shell: bash -l {0}
+        run: |
+          venv="$RUNNER_TEMP/lite-venv"
+          site="$RUNNER_TEMP/site"
+          export LIBARCHIVE="$CONDA_PREFIX/lib/libarchive.so"
+          "$venv/bin/jupyter-lite" build --contents content --output-dir "$site" \
+            --XeusAddon.environment_file=environment.yml \
+            --XeusAddon.environment_file=environment-r.yml \
+            --piplite-wheels=https://cdn.holoviz.org/panel/1.9.3/dist/wheels/bokeh-3.9.0-py3-none-any.whl \
+            --piplite-wheels=https://cdn.holoviz.org/panel/1.9.3/dist/wheels/panel-1.9.3-py3-none-any.whl
+          mkdir -p "$site/apps/gradio" "$site/go-kernel"
+          cp browser-apps/gradio/index.html "$site/apps/gradio/"
+          "$venv/bin/python" browser-apps/gradio/build_runtime.py "$site/apps/gradio"
+          cp -a "$RUNNER_TEMP/go-runtime/." "$site/go-kernel/"
+          "$venv/bin/python" xeus/fix_colorlover.py "$site/xeus/xeus-kernel"
+          cp .nojekyll "$site/"
+      
+      - name: Set up Docker Buildx
+        if: ${{ !env.ACT }}
+        uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker
 
       - name: Build and push
-        uses: docker/build-push-action@v6
-        with:
+        # uses: docker/build-push-action@v6
+        # with:
           # push: false
           # tags: jupyterlite-c-b
           # load: true
-          context: .
-          target: site
-          outputs: type=local,dest=dist
+        #   context: .
+        #   target: site
+        #   outputs: type=local,dest=dist
+        
+        # Package into the runner's image store. The image is shared as an artifact.
+        run: |
+          if [[ "${ACT:-}" != true ]]; then
+            docker buildx imagetools inspect "$NGINX_IMAGE"
+          fi
+          container="$(docker create "$NGINX_IMAGE")"
+          trap 'docker rm "$container" >/dev/null' EXIT
+          docker cp "$RUNNER_TEMP/site/." "$container:/usr/share/nginx/html/"
+          docker commit "$container" "$JUPYTERLITE_IMAGE"
 
       - name: Copy from inside Dockerfile
+        # Export the website from the assembled image for Pages.
         run: |
           # docker container create --name jupyterlite-c-b-c jupyterlite-c-b
           # docker cp jupyterlite-c-b-c:/usr/share/nginx/html ./dist
@@ -60,6 +135,10 @@ jobs:
 
           # cp README.md content
           # jupyter lite build --contents content --output-dir dist
+          container="$(docker create "$JUPYTERLITE_IMAGE")"
+          trap 'docker rm "$container" >/dev/null' EXIT
+          mkdir -p dist
+          docker cp "$container:/usr/share/nginx/html/." dist/
 
       - name: Check the Notebook app and kernels
         run: |
@@ -71,8 +150,22 @@ jobs:
           test -s dist/apps/gradio/index.html
           test -s dist/apps/gradio/lite.js
           test -f dist/.nojekyll
+          CONTAINER_ENGINE=docker bash ./script.sh check
+
+      - name: Save the container image
+        if: ${{ !env.ACT }}
+        run: docker save --output "$RUNNER_TEMP/jupyterlite-image.tar" "$JUPYTERLITE_IMAGE"
+
+      - name: Upload the container image
+        if: ${{ !env.ACT }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: jupyterlite-image
+          path: ${{ runner.temp }}/jupyterlite-image.tar
+          if-no-files-found: error
 
       - name: Upload artifact
+        if: ${{ !env.ACT }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist

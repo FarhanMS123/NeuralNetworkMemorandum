@@ -66,6 +66,10 @@ jobs:
           test -s dist/notebooks/index.html
           test -s dist/api/contents/all.json
           test -s dist/xeus/kernels.json
+          test -s dist/extensions/jupyterlite-go-kernel/package.json
+          test -s dist/go-kernel/kernel.wasm
+          test -s dist/apps/gradio/index.html
+          test -s dist/apps/gradio/lite.js
           test -f dist/.nojekyll
 
       - name: Upload artifact

@@ -64,6 +64,7 @@ dependencies:
   - plotly=5.*
   - altair=5.*
   - cufflinks-py
+  - colorlover=0.3.0
   - chart-studio
   - pydot
   - python-graphviz

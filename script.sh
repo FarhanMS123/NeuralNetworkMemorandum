@@ -16,7 +16,9 @@ serve() {
 check() {
     "$container_engine" run --rm --entrypoint sh "$image_name" -ec '
         site=/usr/share/nginx/html
-        for file in notebooks/index.html api/contents/all.json xeus/kernels.json; do
+        for file in notebooks/index.html api/contents/all.json xeus/kernels.json \
+                    extensions/jupyterlite-go-kernel/package.json go-kernel/kernel.wasm \
+                    apps/gradio/index.html apps/gradio/lite.js; do
             if [ ! -s "$site/$file" ]; then
                 printf "Missing site file: %s\n" "$file" >&2
                 exit 1
@@ -24,7 +26,7 @@ check() {
         done
         grep -Eq "\"kernel\"[[:space:]]*:[[:space:]]*\"xpython\"" "$site/xeus/kernels.json"
         grep -Eq "\"kernel\"[[:space:]]*:[[:space:]]*\"xr\"" "$site/xeus/kernels.json"
-        printf "Notebook app, content index, and Xeus Python and R kernels are present.\n"
+        printf "Notebook app, content index, Xeus and Go kernels, and the Gradio-Lite app are present.\n"
     '
 }
 

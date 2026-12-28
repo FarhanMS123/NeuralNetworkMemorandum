@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gradio-Lite browser check</title>
+  <!-- Gradio's patched final Lite bundle: https://github.com/gradio-app/gradio/issues/12262 -->
+  <script type="module" crossorigin src="./lite.js"></script>
+  <link rel="stylesheet" href="./lite.css">
+</head>
+<body>
+  <gradio-lite>
+import gradio as gr
+
+def greet(name):
+    return f"Hello, {name.strip()}!"
+
+gr.Interface(
+    fn=greet,
+    inputs=gr.Textbox(label="Name"),
+    outputs=gr.Textbox(label="Greeting"),
+    title="Gradio-Lite browser check",
+).launch()
+  </gradio-lite>
+</body>
+</html>

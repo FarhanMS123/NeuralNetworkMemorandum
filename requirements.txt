@@ -63,7 +63,7 @@ gradio==6.34.0
 # streamlit
 # streamlit-extras
 # panel
-# pyviz_comms
+pyviz-comms==3.0.6  # Panel notebook communication in Pyodide
 # voila
 # PyQt6
 

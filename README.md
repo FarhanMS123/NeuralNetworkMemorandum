@@ -35,14 +35,22 @@ The Dockerfile creates a Miniforge environment from build-environment.yml and in
 
 - Open checks/xeus-python.ipynb and run it with XPython. It installs one package each from PyPI and a Conda channel, then exercises the bundled data, ML, and widget packages. Run the install cells first because the Conda installer can reload the XPython kernel.
 - Open checks/xeus-r.ipynb and run it with R. It loads coursekata and fits an R model.
+- Open `checks/cufflinks.ipynb` with XPython to render a Cufflinks plot before and after a browser-side Conda install.
+- Open `checks/panel.ipynb` with Python (Pyodide). Run the install cell, then move the Panel slider to exercise its notebook callback.
+- Open `checks/go.ipynb` with Go (WebAssembly). The cells share state in a Yaegi interpreter running in a browser worker.
+- Open `checks/gradio-lite.ipynb` or visit `apps/gradio/index.html` relative to the site root. Enter a name and submit it to exercise the Gradio-Lite callback.
 
 ### Package availability
 
 The Python and R manifests resolve WebAssembly and noarch Conda packages. The pip manifest also provides the frontend assets for widgets, renderers, languages, and themes. The original commented packages remain in the inventory, including packages already enabled in the browser environment.
 
-The native Go and Rust toolchains remain in the build manifest. Go needs a browser kernel to execute Go notebook cells on this site. IPyDrawio 1.3.0 requires JupyterLab 3, and the current WebAssembly channels do not resolve PyQt6 or watchfiles. Gradio remains in requirements.txt. The Gradio-Lite 5.45.0 browser test failed to resolve its huggingface-hub dependency. Stlite is a browser port for Streamlit. Panel stays in the browser manifest. Its XPython import fails on tornado.netutil. Panel documents a separate WebAssembly export for browser apps. Cufflinks imports in the bundled XPython environment. In the install check, Mamba changed its colorlover dependency and the subsequent Cufflinks import failed.
+The native Go and Rust toolchains remain in the build manifest. The Go browser kernel uses Yaegi and its bundled standard library. GoNB's compiler workflow, cgo, and on-demand Go module installation are outside this kernel's scope.
 
-[Xeus browser environments](https://jupyterlite-xeus.readthedocs.io/en/latest/environment.html) · [Gradio-Lite](https://gradio.app/4.44.1/guides/gradio-lite) · [Stlite](https://github.com/whitphx/stlite) · [Panel with WebAssembly](https://panel.holoviz.org/how_to/wasm/index.html)
+Panel's notebook check uses the Pyodide kernel and bundled Panel and Bokeh wheels. The Panel package remains listed in the XPython environment, where the previously tested import failed on `tornado.netutil`. Gradio remains in `requirements.txt` for native Python. The static Gradio demo serves the pinned Gradio-Lite bundle and compatible Python wheels from the site. Its worker fetches Pyodide and remaining Python dependencies from public package services.
+
+IPyDrawio 1.3.0 requires JupyterLab 3. The current WebAssembly channels do not resolve PyQt6 or watchfiles. Stlite is a browser port for Streamlit.
+
+[Xeus browser environments](https://jupyterlite-xeus.readthedocs.io/en/latest/environment.html) · [Gradio-Lite browser patch](https://github.com/gradio-app/gradio/issues/12262) · [Stlite](https://github.com/whitphx/stlite) · [Panel in JupyterLite](https://holoviz-dev.github.io/panel/how_to/wasm/jupyterlite.html) · [Yaegi](https://github.com/traefik/yaegi)
 
 # Jupyterlite
 
@@ -56,4 +64,4 @@ The native Go and Rust toolchains remain in the build manifest. Go needs a brows
    - [List of available JupyterLite kernels? · jupyterlite/jupyterlite · Discussion #968](https://github.com/jupyterlite/jupyterlite/discussions/968)
 5. [Deploy your first JupyterLite website on GitHub Pages — JupyterLite 0.5.1 documentation](https://jupyterlite.readthedocs.io/en/stable/quickstart/deploy.html)
    - [Adding extensions — JupyterLite 0.5.1 documentation](https://jupyterlite.readthedocs.io/en/stable/howto/configure/simple_extensions.html)
-   - piplite, micropip, snowballstemmer, [voila-dashboards/voila](https://github.com/voila-dashboards/voila), streamlit, gradio app, 
+   - piplite, micropip, snowballstemmer, [voila-dashboards/voila](https://github.com/voila-dashboards/voila), streamlit, gradio app,

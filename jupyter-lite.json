@@ -1,0 +1,9 @@
+{
+  "jupyter-config-data": {
+    "litePluginSettings": {
+      "@jupyterlite/pyodide-kernel-extension:kernel": {
+        "pyodideUrl": "https://fastly.jsdelivr.net/pyodide/v314.0.6/full/pyodide.mjs"
+      }
+    }
+  }
+}

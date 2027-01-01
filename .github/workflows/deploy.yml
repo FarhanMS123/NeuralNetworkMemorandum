@@ -24,31 +24,53 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        
-      # - name: Setup Python
+      
+      # FROM ${MINIFORGE_IMAGE} AS build-deps
+      # - name: Install the dependencies
+      #   env:
+      #     DEBIAN_FRONTEND: noninteractive
+      #   run: |
+      #     sudo --preserve-env=DEBIAN_FRONTEND apt update -y
+      #     sudo --preserve-env=DEBIAN_FRONTEND apt-get install -y libcairo2-dev pkg-config python3-dev
+
+      # - name: Configure the Conda base environment
+      #   run: |
+      #     conda install -n base -c conda-forge conda mamba micromamba conda-libmamba-solver --yes
+      #     conda clean --all --yes
+      #     # conda config --set solver mamba
 
       - name: Install mamba
-      #   uses: mamba-org/setup-micromamba@v1
+        # uses: mamba-org/setup-micromamba@v1
         uses: conda-incubator/setup-miniconda@v3
         with:
-      #     micromamba-version: '1.5.8-0'
+          # micromamba-version: '1.5.8-0'
           miniforge-version: latest
           environment-file: build-environment.yml
           activate-environment: build-env
-      #     cache-environment: true
+          # cache-environment: true
 
       - name: Setup Python
         # uses: actions/setup-python@v5
         # with:
         #   python-version: '3.12'
-        run: python -m venv "$RUNNER_TEMP/lite-venv"
+        run: |
+          LITE_VENV="$RUNNER_TEMP/lite-venv"
+          python -m venv "$LITE_VENV"
+          # Share the venv path with later steps in this job.
+          printf 'LITE_VENV=%s\n' "$LITE_VENV" >> "$GITHUB_ENV"
 
       - name: Install the dependencies
         run: |
-          "$RUNNER_TEMP/lite-venv/bin/python" -m pip install --timeout 60 --no-cache-dir -r requirements.txt
-          "$RUNNER_TEMP/lite-venv/bin/python" -m pip check
-      #     conda activate build-env
-      #     python -m pip install -r requirements.txt
+          "$LITE_VENV/bin/python" -m pip install --timeout 60 --no-cache-dir -r requirements.txt
+          "$LITE_VENV/bin/python" -m pip check
+          # conda activate build-env
+          # python -m pip install -r requirements.txt
+
+          # TMPDIR=$(mktemp -d)
+          printf 'TMPDIR=%s\n' "$TMPDIR" >> "$GITHUB_ENV"
+          # rsync -av --exclude 'content' ./ content/
+          # cp -a $(ls -A | grep -v '^content$') content/
+          # shopt -s extglob && cp -r !("content") content/
       
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -57,6 +79,7 @@ jobs:
           cache: npm
           cache-dependency-path: go-kernel/extension/package-lock.json
 
+      # FROM build-deps AS go-runtime
       - name: Build the Go WebAssembly runtime
         working-directory: go-kernel
         run: |
@@ -71,35 +94,39 @@ jobs:
           cp "$goroot/LICENSE" "$output/GO-LICENSE.txt"
           cp "$yaegi/LICENSE" "$output/YAEGI-LICENSE.txt"
 
+      # FROM ${NODE_IMAGE} AS go-extension
       - name: Build the Go frontend extension
         working-directory: go-kernel/extension
         run: |
           venv="$RUNNER_TEMP/lite-venv"
-          core_path="$("$venv/bin/python" -c 'from pathlib import Path; import jupyterlab; print(Path(jupyterlab.__file__).parent / "staging")')"
+          core_path="$("$LITE_VENV/bin/python" -c 'from pathlib import Path; import jupyterlab; print(Path(jupyterlab.__file__).parent / "staging")')"
           npm ci --ignore-scripts --no-audit --no-fund
           node_modules/.bin/build-labextension --core-path "$core_path" .
-          destination="$venv/share/jupyter/labextensions/jupyterlite-go-kernel"
+          destination="$LITE_VENV/share/jupyter/labextensions/jupyterlite-go-kernel"
           mkdir -p "$destination"
           cp -a labextension/. "$destination/"
       
+      # FROM build-deps AS build
       - name: Build the JupyterLite site
-      #   shell: bash -l {0}
+        # shell: bash -l {0}
         run: |
           venv="$RUNNER_TEMP/lite-venv"
           site="$RUNNER_TEMP/site"
           export LIBARCHIVE="$CONDA_PREFIX/lib/libarchive.so"
-          "$venv/bin/jupyter-lite" build --contents content --output-dir "$site" \
+          # mamba run -n base jupyter lite build --contents ./ --output-dir /home/dist
+          "$LITE_VENV/bin/jupyter-lite" build --contents content --output-dir "$site" \
             --XeusAddon.environment_file=environment.yml \
             --XeusAddon.environment_file=environment-r.yml \
             --piplite-wheels=https://cdn.holoviz.org/panel/1.9.3/dist/wheels/bokeh-3.9.0-py3-none-any.whl \
             --piplite-wheels=https://cdn.holoviz.org/panel/1.9.3/dist/wheels/panel-1.9.3-py3-none-any.whl
           mkdir -p "$site/apps/gradio" "$site/go-kernel"
           cp browser-apps/gradio/index.html "$site/apps/gradio/"
-          "$venv/bin/python" browser-apps/gradio/build_runtime.py "$site/apps/gradio"
+          "$LITE_VENV/bin/python" browser-apps/gradio/build_runtime.py "$site/apps/gradio"
           cp -a "$RUNNER_TEMP/go-runtime/." "$site/go-kernel/"
-          "$venv/bin/python" xeus/fix_colorlover.py "$site/xeus/xeus-kernel"
+          "$LITE_VENV/bin/python" xeus/fix_colorlover.py "$site/xeus/xeus-kernel"
           cp .nojekyll "$site/"
       
+      # FROM scratch AS site
       - name: Set up Docker Buildx
         if: ${{ !env.ACT }}
         uses: docker/setup-buildx-action@v3
@@ -117,6 +144,7 @@ jobs:
         #   outputs: type=local,dest=dist
         
         # Package into the runner's image store. The image is shared as an artifact.
+        # FROM ${NGINX_IMAGE} AS serve
         run: |
           if [[ "${ACT:-}" != true ]]; then
             docker buildx imagetools inspect "$NGINX_IMAGE"
